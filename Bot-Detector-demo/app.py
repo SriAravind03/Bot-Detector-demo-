@@ -1,36 +1,35 @@
+"""Local form demonstration using a single honeypot signal."""
 from flask import Flask, render_template, request
-from markupsafe import escape
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
 
 
-@app.route("/")
+@app.after_request
+def private(response):
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.get("/")
 def home():
     return render_template("index.html")
 
 
-@app.route("/submit", methods=["POST"])
+@app.post("/submit")
 def submit():
-    # A honeypot field should remain empty for normal users.
-    honeypot = request.form.get("middle_name", "").strip()
-    if honeypot:
-        app.logger.warning("Bot-like submission blocked by honeypot.")
-        return (
-            "<h1>Access Denied</h1>"
-            "<p>Automated-looking submission detected.</p>",
-            403,
-        )
+    if any(value.strip() for value in request.form.getlist("middle_name")):
+        return render_template("index.html", result="blocked"), 403
+    names = request.form.getlist("username")
+    if len(names) != 1 or not 1 <= len(names[0].strip()) <= 64:
+        return render_template("index.html", result="invalid"), 400
+    return render_template("index.html", result="accepted", name=names[0].strip())
 
-    # Escape user-controlled text before including it in the response HTML.
-    username = escape(request.form.get("username", "").strip() or "visitor")
-    return (
-        f"<h1>Success!</h1><p>Welcome, {username}. "
-        "This demo treated the submission as human.</p>"
-    )
+
+@app.errorhandler(413)
+def too_large(_error):
+    return render_template("index.html", result="large"), 413
 
 
 if __name__ == "__main__":
-    # Debug mode is disabled unless explicitly enabled for local development.
-    import os
-
-    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")
+    app.run(host="127.0.0.1")

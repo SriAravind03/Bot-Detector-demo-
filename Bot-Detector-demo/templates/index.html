@@ -2,33 +2,46 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bot Detector Demo</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Form signals · Bot Detector Demo</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
-    form { display: grid; gap: 1rem; }
-    label { display: grid; gap: .4rem; }
-    input, button { font: inherit; padding: .65rem; }
-    .honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-    .note { color: #555; }
+    *{box-sizing:border-box}
+    body{margin:0;font:16px/1.6 system-ui;color:#17304b;background:#f1f5fb}
+    main{max-width:940px;margin:auto;padding:clamp(20px,6vw,85px) 20px}
+    h1{font-size:clamp(30px,6vw,48px);letter-spacing:-.04em;margin:12px 0;line-height:1.15}
+    small{font-weight:700;color:#3153b7;letter-spacing:.06em}
+    article{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:32px}
+    form,section{background:white;border:1px solid #d8e0ee;padding:28px;border-radius:18px;overflow-wrap:anywhere}
+    h2{font-size:20px;margin-top:0}p{color:#536783}
+    input,button{font:inherit;width:100%;display:block;padding:11px;border-radius:9px;border:1px solid #b9c7dc;margin:7px 0 18px}
+    button{background:#294ec1;color:white;cursor:pointer;border:0;font-weight:600;margin-bottom:0}
+    .honeypot{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+    section{background:#152c4b;color:white}section p,section small{color:#cedefa}
+    .accepted{background:#12534d}.blocked,.invalid,.large{background:#782b45}
+    @media(max-width:670px){article{grid-template-columns:1fr}section{order:-1}}
   </style>
 </head>
 <body>
-  <h1>Bot Detector Demo</h1>
-  <p>A small Flask example demonstrating a honeypot field used to flag automated-looking form submissions.</p>
-  <form action="/submit" method="post">
-    <label>
-      Username
-      <input type="text" name="username" autocomplete="name" required>
-    </label>
-    <div class="honeypot" aria-hidden="true">
-      <label>
-        Leave this field empty
-        <input type="text" name="middle_name" tabindex="-1" autocomplete="off">
-      </label>
-    </div>
-    <button type="submit">Submit</button>
-  </form>
-  <p class="note">Educational demo only: a honeypot is a simple signal, not a reliable way to distinguish every human from every bot.</p>
+<main>
+  <small>BOT DETECTOR / FORM DEMO</small>
+  <h1>How does a honeypot work?</h1>
+  <p>Submit a practice name to see how a form can flag automated activity.</p>
+  <article>
+    <form action="/submit" method="post">
+      <h2>Try the form</h2>
+      <label>Display name<input required maxlength="64" name="username" autocomplete="off" placeholder="Alex"></label>
+      <div class="honeypot" aria-hidden="true"><label>Leave empty<input name="middle_name" tabindex="-1" autocomplete="off"></label></div>
+      <button>Check submission →</button>
+    </form>
+    <section role="status" class="{{ result or 'ready' }}">
+      {% if result == "blocked" %}<small>HTTP 403</small><h2>Submission flagged</h2><p>The hidden field contained a value. An autofill tool can also cause this result.</p>
+      {% elif result == "accepted" %}<small>HTTP 200</small><h2>Welcome, {{name}}</h2><p>The extra field stayed empty. This single signal cannot prove who submitted the form.</p>
+      {% elif result == "invalid" %}<small>HTTP 400</small><h2>Check your input</h2><p>Provide one name of 1–64 characters.</p>
+      {% elif result == "large" %}<small>HTTP 413</small><h2>Form too large</h2><p>Try a shorter submission.</p>
+      {% else %}<small>WAITING FOR INPUT</small><h2>One extra field</h2><p>A hidden input is excluded from keyboard navigation. Filling it signals that the submission may be automated.</p>{% endif %}
+    </section>
+  </article>
+  <p>This example stores no form data. Use fictional names.</p>
+</main>
 </body>
 </html>
